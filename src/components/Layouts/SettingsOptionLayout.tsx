@@ -10,6 +10,7 @@ import {
   CpuIcon,
   BrainIcon,
   MousePointerClickIcon,
+  BugIcon,
 } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { Link, useLocation } from "react-router-dom"
@@ -87,6 +88,15 @@ export const SettingsLayout = ({ children }: { children: React.ReactNode }) => {
                     current={location.pathname}
                     beta
                   />
+                  {import.meta.env.BROWSER !== "firefox" && (
+                    <LinkComponent
+                      href="/settings/agent"
+                      name={t("agent.title", "Browser Agent")}
+                      icon={BugIcon}
+                      current={location.pathname}
+                      beta
+                    />
+                  )}
                   <LinkComponent
                     href="/settings/model"
                     name={t("manageModels.title")}

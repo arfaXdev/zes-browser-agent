@@ -54,3 +54,5 @@ package-lock.json
 .agents
 .claude
 skills-lock.json
+# ZES agent server: the example env file is documentation, not a secret.
+!agent-server/.env.example

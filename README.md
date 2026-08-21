@@ -122,6 +122,31 @@ Default Keyboard Shortcut: `Ctrl+Shift+L`
 
 Note: You can change the keyboard shortcuts from the extension settings on the Chrome Extension Management page.
 
+### ZES Browser Agent (DevTools)
+
+A self-contained DevTools module that captures runtime failures from the page —
+console errors, uncaught exceptions, unhandled rejections and failed network
+requests — and streams them to a local agent server over a loopback WebSocket.
+The server can diagnose them with an LLM (Claude, OpenAI, or a local Ollama)
+and send automation commands back to the browser.
+
+```bash
+cd agent-server
+npm install
+npm start          # ws://127.0.0.1:5051, prints an auth token
+```
+
+Paste the printed token into **Settings → Browser Agent**, enable the agent,
+then open the **ZES Agent** panel in DevTools. It is off until you enable it
+and grant consent, mutating commands are approval-gated, and secrets are
+redacted before anything leaves the browser. With no API key configured a
+rule-based provider still triages the common front-end failures locally.
+
+See [`agent-server/README.md`](./agent-server/README.md) for the full
+configuration reference and HTTP control API. Chromium only — the agent needs
+MV3 `chrome.scripting` and MAIN-world content scripts, so it is disabled on the
+Firefox build.
+
 ## Keyboard Shortcuts
 
 Page Assist supports various keyboard shortcuts to enhance your productivity:

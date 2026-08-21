@@ -6,6 +6,8 @@ const chromeMV3Permissions = [
   "storage",
   "sidePanel",
   "activeTab",
+  "tabs",
+  "webNavigation",
   "scripting",
   "declarativeNetRequest",
   "action",
@@ -18,6 +20,8 @@ const chromeMV3Permissions = [
 const firefoxMV2Permissions = [
   "storage",
   "activeTab",
+  "tabs",
+  "webNavigation",
   "scripting",
   "unlimitedStorage",
   "contextMenus",
@@ -70,7 +74,14 @@ export default defineConfig({
         : undefined,
     host_permissions:
       process.env.TARGET !== "firefox"
-        ? ["http://*/*", "https://*/*", "file://*/*"]
+        ? [
+            "http://*/*",
+            "https://*/*",
+            "file://*/*",
+            // ZES Browser Agent — local agent server (loopback only).
+            "http://127.0.0.1/*",
+            "http://localhost/*"
+          ]
         : undefined,
     commands: {
       _execute_action: {
@@ -90,7 +101,7 @@ export default defineConfig({
       process.env.TARGET !== "firefox" ?
         {
           extension_pages:
-            "script-src 'self' 'wasm-unsafe-eval'; object-src 'self';"
+            "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'; connect-src 'self' ws://127.0.0.1:* ws://localhost:* http://127.0.0.1:* http://localhost:* https: http: data: blob:;"
         } :  "script-src 'self' 'wasm-unsafe-eval' blob:; object-src 'self'; worker-src 'self' blob:;",
     permissions:
       process.env.TARGET === "firefox"
