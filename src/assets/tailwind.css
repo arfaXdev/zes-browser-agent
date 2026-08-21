@@ -1,3 +1,6 @@
+/* ZES Frost design system (glassmorphic surfaces + 4-color frost palette) */
+@import "./frost.css";
+
 @font-face {
   font-family: "Arimo";
   src: url("fonts/Arimo.ttf");

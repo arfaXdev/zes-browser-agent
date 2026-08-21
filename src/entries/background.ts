@@ -6,6 +6,7 @@ import { getInitialConfig } from "@/services/action"
 import { getCustomCopilotPrompts, getCopilotPromptsEnabledState, type CustomCopilotPrompt } from "@/services/application"
 import { startMcpOAuthFlow, disconnectMcpOAuth } from "@/libs/mcp/oauth-flow"
 import { McpServerDb } from "@/db/dexie/mcp"
+import { initAgentBridge } from "@/libs/zes-agent/bridge"
 
 export default defineBackground({
   main() {
@@ -377,6 +378,10 @@ export default defineBackground({
     })
 
     initialize()
+
+    // ZES Browser Agent — DevTools error relay + automation bridge.
+    initAgentBridge()
+
   },
   persistent: true
 })

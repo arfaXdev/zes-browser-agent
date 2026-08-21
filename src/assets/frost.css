@@ -1,0 +1,568 @@
+/* ============================================================================
+ * ZES Frost Design System
+ * ---------------------------------------------------------------------------
+ * Glassmorphic design language for all ZES UI surfaces.
+ * Built on `backdrop-filter: blur()` with a 4-color semantic palette.
+ *
+ *   blue   = default / primary
+ *   green  = active / success
+ *   orange = warning
+ *   red    = error / destructive
+ *
+ * Reference: frostdesign.md (origin: ZESCODE/Zes-Dashboard)
+ * Ported to Tailwind CSS v3 (this repo) — tokens are exposed as rgb triplets
+ * so Tailwind opacity modifiers (`bg-success/5`) keep working.
+ * ========================================================================== */
+
+:root {
+  /* --- Semantic palette (rgb triplets so `/<alpha-value>` works) --------- */
+  --zes-primary-rgb: 59 130 246; /* blue-500   */
+  --zes-success-rgb: 34 197 94; /* green-500  */
+  --zes-warning-rgb: 249 115 22; /* orange-500 */
+  --zes-destructive-rgb: 239 68 68; /* red-500    */
+
+  /* --- Surface tokens ---------------------------------------------------- */
+  --zes-surface-rgb: 255 255 255;
+  --zes-foreground-rgb: 17 24 39;
+  --zes-canvas: #f4f7fb;
+
+  /* --- Glass tuning ------------------------------------------------------ */
+  --zes-glass-bg: rgba(255, 255, 255, 0.62);
+  --zes-glass-border: rgba(15, 23, 42, 0.08);
+  --zes-glass-shadow: 0 8px 32px rgba(15, 23, 42, 0.08);
+  --zes-glass-inset: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+
+  --zes-radius: 0.75rem;
+  --zes-blur-base: 12px;
+  --zes-blur-strong: 16px;
+  --zes-blur-card: 20px;
+  --zes-blur-btn: 8px;
+  --zes-blur-badge: 4px;
+}
+
+.dark,
+:root.dark {
+  --zes-surface-rgb: 26 26 26;
+  --zes-foreground-rgb: 237 242 247;
+  --zes-canvas: #0b0f17;
+
+  --zes-glass-bg: rgba(255, 255, 255, 0.06);
+  --zes-glass-border: rgba(255, 255, 255, 0.12);
+  --zes-glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
+  --zes-glass-inset: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+/* ============================================================================
+ * Ambient canvas — the aurora backdrop frost panels float on top of.
+ * ========================================================================== */
+
+.frost-canvas {
+  position: relative;
+  background-color: var(--zes-canvas);
+  isolation: isolate;
+}
+
+.frost-canvas::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      42rem 42rem at 12% -10%,
+      rgba(59, 130, 246, 0.18),
+      transparent 60%
+    ),
+    radial-gradient(
+      38rem 38rem at 88% 0%,
+      rgba(168, 85, 247, 0.14),
+      transparent 62%
+    ),
+    radial-gradient(
+      34rem 34rem at 70% 100%,
+      rgba(34, 197, 94, 0.12),
+      transparent 60%
+    );
+}
+
+.dark .frost-canvas::before,
+:root.dark .frost-canvas::before {
+  background:
+    radial-gradient(
+      42rem 42rem at 12% -10%,
+      rgba(59, 130, 246, 0.22),
+      transparent 60%
+    ),
+    radial-gradient(
+      38rem 38rem at 88% 0%,
+      rgba(139, 92, 246, 0.18),
+      transparent 62%
+    ),
+    radial-gradient(
+      34rem 34rem at 70% 100%,
+      rgba(16, 185, 129, 0.14),
+      transparent 60%
+    );
+}
+
+/* ============================================================================
+ * Base glass surfaces
+ * ========================================================================== */
+
+.glass {
+  background: var(--zes-glass-bg);
+  -webkit-backdrop-filter: blur(var(--zes-blur-base));
+  backdrop-filter: blur(var(--zes-blur-base));
+  border: 1px solid var(--zes-glass-border);
+  box-shadow: var(--zes-glass-shadow);
+}
+
+.glass-strong {
+  background: rgba(255, 255, 255, 0.75);
+  -webkit-backdrop-filter: blur(var(--zes-blur-strong));
+  backdrop-filter: blur(var(--zes-blur-strong));
+  border: 1px solid var(--zes-glass-border);
+  box-shadow: 0 12px 40px rgba(15, 23, 42, 0.12);
+}
+
+.dark .glass-strong,
+:root.dark .glass-strong {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+}
+
+.glass-card {
+  background: rgba(255, 255, 255, 0.58);
+  -webkit-backdrop-filter: blur(var(--zes-blur-card));
+  backdrop-filter: blur(var(--zes-blur-card));
+  border: 1px solid rgba(15, 23, 42, 0.07);
+  box-shadow:
+    0 8px 32px rgba(15, 23, 42, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.75);
+}
+
+.dark .glass-card,
+:root.dark .glass-card {
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(255, 255, 255, 0.11);
+  box-shadow:
+    0 8px 32px rgba(0, 0, 0, 0.32),
+    inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+
+.glass-divider {
+  height: 1px;
+  border: 0;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgb(var(--zes-foreground-rgb) / 0.1),
+    transparent
+  );
+}
+
+/* ============================================================================
+ * Frost variants — 4-color semantic palette
+ * ========================================================================== */
+
+.glass-frost-blue,
+.glass-frost-green,
+.glass-frost-orange,
+.glass-frost-red {
+  -webkit-backdrop-filter: blur(var(--zes-blur-card));
+  backdrop-filter: blur(var(--zes-blur-card));
+  border-width: 1px;
+  border-style: solid;
+  transition:
+    background 0.3s ease,
+    border-color 0.3s ease,
+    box-shadow 0.3s ease,
+    transform 0.3s ease;
+}
+
+/* --- dark mode (base definitions, per spec) ------------------------------ */
+.glass-frost-blue {
+  background: linear-gradient(
+    135deg,
+    rgba(59, 130, 246, 0.12),
+    rgba(37, 99, 235, 0.06)
+  );
+  border-color: rgba(59, 130, 246, 0.25);
+  box-shadow:
+    0 4px 16px rgba(59, 130, 246, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.glass-frost-green {
+  background: linear-gradient(
+    135deg,
+    rgba(34, 197, 94, 0.12),
+    rgba(16, 185, 129, 0.06)
+  );
+  border-color: rgba(34, 197, 94, 0.25);
+  box-shadow:
+    0 4px 16px rgba(34, 197, 94, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.glass-frost-orange {
+  background: linear-gradient(
+    135deg,
+    rgba(249, 115, 22, 0.12),
+    rgba(234, 88, 12, 0.06)
+  );
+  border-color: rgba(249, 115, 22, 0.25);
+  box-shadow:
+    0 4px 16px rgba(249, 115, 22, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.glass-frost-red {
+  background: linear-gradient(
+    135deg,
+    rgba(239, 68, 68, 0.12),
+    rgba(220, 38, 38, 0.06)
+  );
+  border-color: rgba(239, 68, 68, 0.25);
+  box-shadow:
+    0 4px 16px rgba(239, 68, 68, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+/* --- light mode overrides: higher opacity + white inset shine ------------ */
+:root:not(.dark) .glass-frost-blue,
+.light .glass-frost-blue {
+  background: linear-gradient(
+    135deg,
+    rgba(59, 130, 246, 0.12),
+    rgba(37, 99, 235, 0.07)
+  );
+  border-color: rgba(59, 130, 246, 0.28);
+  box-shadow:
+    0 4px 16px rgba(59, 130, 246, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+:root:not(.dark) .glass-frost-green,
+.light .glass-frost-green {
+  background: linear-gradient(
+    135deg,
+    rgba(34, 197, 94, 0.14),
+    rgba(16, 185, 129, 0.07)
+  );
+  border-color: rgba(34, 197, 94, 0.3);
+  box-shadow:
+    0 4px 16px rgba(34, 197, 94, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+:root:not(.dark) .glass-frost-orange,
+.light .glass-frost-orange {
+  background: linear-gradient(
+    135deg,
+    rgba(249, 115, 22, 0.12),
+    rgba(234, 88, 12, 0.07)
+  );
+  border-color: rgba(249, 115, 22, 0.28);
+  box-shadow:
+    0 4px 16px rgba(249, 115, 22, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+:root:not(.dark) .glass-frost-red,
+.light .glass-frost-red {
+  background: linear-gradient(
+    135deg,
+    rgba(239, 68, 68, 0.12),
+    rgba(220, 38, 38, 0.07)
+  );
+  border-color: rgba(239, 68, 68, 0.28);
+  box-shadow:
+    0 4px 16px rgba(239, 68, 68, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+/* --- hover: bg +50%, border +60%, shadow spread doubles ------------------ */
+.glass-frost-blue:hover {
+  background: linear-gradient(
+    135deg,
+    rgba(59, 130, 246, 0.18),
+    rgba(37, 99, 235, 0.09)
+  );
+  border-color: rgba(59, 130, 246, 0.4);
+  box-shadow:
+    0 8px 32px rgba(59, 130, 246, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+.glass-frost-green:hover {
+  background: linear-gradient(
+    135deg,
+    rgba(34, 197, 94, 0.18),
+    rgba(16, 185, 129, 0.09)
+  );
+  border-color: rgba(34, 197, 94, 0.4);
+  box-shadow:
+    0 8px 32px rgba(34, 197, 94, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+.glass-frost-orange:hover {
+  background: linear-gradient(
+    135deg,
+    rgba(249, 115, 22, 0.18),
+    rgba(234, 88, 12, 0.09)
+  );
+  border-color: rgba(249, 115, 22, 0.4);
+  box-shadow:
+    0 8px 32px rgba(249, 115, 22, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+.glass-frost-red:hover {
+  background: linear-gradient(
+    135deg,
+    rgba(239, 68, 68, 0.18),
+    rgba(220, 38, 38, 0.09)
+  );
+  border-color: rgba(239, 68, 68, 0.4);
+  box-shadow:
+    0 8px 32px rgba(239, 68, 68, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+/* ============================================================================
+ * Buttons
+ * ========================================================================== */
+
+.glass-btn {
+  -webkit-backdrop-filter: blur(var(--zes-blur-btn));
+  backdrop-filter: blur(var(--zes-blur-btn));
+  background: rgba(255, 255, 255, 0.5);
+  border: 1px solid rgba(15, 23, 42, 0.1);
+  color: rgb(var(--zes-foreground-rgb) / 0.85);
+  transition: all 0.2s ease;
+}
+
+.glass-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.72);
+  border-color: rgba(15, 23, 42, 0.16);
+  transform: translateY(-1px);
+}
+
+.dark .glass-btn,
+:root.dark .glass-btn {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.13);
+}
+
+.dark .glass-btn:hover:not(:disabled),
+:root.dark .glass-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+.glass-btn-primary {
+  -webkit-backdrop-filter: blur(var(--zes-blur-btn));
+  backdrop-filter: blur(var(--zes-blur-btn));
+  background: linear-gradient(
+    135deg,
+    rgba(99, 102, 241, 0.9),
+    rgba(139, 92, 246, 0.9)
+  );
+  border: 1px solid rgba(129, 140, 248, 0.5);
+  color: #fff;
+  box-shadow: 0 4px 16px rgba(99, 102, 241, 0.25);
+  transition: all 0.2s ease;
+}
+
+.glass-btn-primary:hover:not(:disabled) {
+  background: linear-gradient(135deg, rgb(99, 102, 241), rgb(139, 92, 246));
+  box-shadow: 0 8px 28px rgba(99, 102, 241, 0.38);
+  transform: translateY(-1px);
+}
+
+.glass-btn-success {
+  -webkit-backdrop-filter: blur(var(--zes-blur-btn));
+  backdrop-filter: blur(var(--zes-blur-btn));
+  background: linear-gradient(
+    135deg,
+    rgba(16, 185, 129, 0.9),
+    rgba(20, 184, 166, 0.9)
+  );
+  border: 1px solid rgba(52, 211, 153, 0.5);
+  color: #fff;
+  box-shadow: 0 4px 16px rgba(16, 185, 129, 0.25);
+  transition: all 0.2s ease;
+}
+
+.glass-btn-success:hover:not(:disabled) {
+  background: linear-gradient(135deg, rgb(16, 185, 129), rgb(20, 184, 166));
+  box-shadow: 0 8px 28px rgba(16, 185, 129, 0.38);
+  transform: translateY(-1px);
+}
+
+.glass-btn-destructive {
+  -webkit-backdrop-filter: blur(var(--zes-blur-btn));
+  backdrop-filter: blur(var(--zes-blur-btn));
+  background: linear-gradient(
+    135deg,
+    rgba(244, 63, 94, 0.9),
+    rgba(239, 68, 68, 0.9)
+  );
+  border: 1px solid rgba(251, 113, 133, 0.5);
+  color: #fff;
+  box-shadow: 0 4px 16px rgba(244, 63, 94, 0.25);
+  transition: all 0.2s ease;
+}
+
+.glass-btn-destructive:hover:not(:disabled) {
+  background: linear-gradient(135deg, rgb(244, 63, 94), rgb(239, 68, 68));
+  box-shadow: 0 8px 28px rgba(244, 63, 94, 0.38);
+  transform: translateY(-1px);
+}
+
+.glass-btn:disabled,
+.glass-btn-primary:disabled,
+.glass-btn-success:disabled,
+.glass-btn-destructive:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* ============================================================================
+ * Badges / chips / inputs
+ * ========================================================================== */
+
+.glass-badge {
+  -webkit-backdrop-filter: blur(var(--zes-blur-badge));
+  backdrop-filter: blur(var(--zes-blur-badge));
+  background: rgba(255, 255, 255, 0.45);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+}
+
+.dark .glass-badge,
+:root.dark .glass-badge {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+.glass-input {
+  -webkit-backdrop-filter: blur(var(--zes-blur-btn));
+  backdrop-filter: blur(var(--zes-blur-btn));
+  background: rgba(255, 255, 255, 0.55);
+  border: 1px solid rgba(15, 23, 42, 0.1);
+  color: rgb(var(--zes-foreground-rgb));
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    background 0.2s ease;
+}
+
+.glass-input::placeholder {
+  color: rgb(var(--zes-foreground-rgb) / 0.4);
+}
+
+.glass-input:focus {
+  outline: none;
+  background: rgba(255, 255, 255, 0.72);
+  border-color: rgba(59, 130, 246, 0.45);
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+}
+
+.dark .glass-input,
+:root.dark .glass-input {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+.dark .glass-input:focus,
+:root.dark .glass-input:focus {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(59, 130, 246, 0.5);
+}
+
+/* ============================================================================
+ * Motion + utilities
+ * ========================================================================== */
+
+.frost-rise {
+  animation: frost-rise 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes frost-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.frost-pulse {
+  animation: frost-pulse 2s ease-in-out infinite;
+}
+
+@keyframes frost-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.frost-scroll::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.frost-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.frost-scroll::-webkit-scrollbar-thumb {
+  background: rgb(var(--zes-foreground-rgb) / 0.14);
+  border-radius: 9999px;
+}
+
+.frost-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgb(var(--zes-foreground-rgb) / 0.24);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .frost-rise,
+  .frost-pulse {
+    animation: none;
+  }
+  .glass-frost-blue,
+  .glass-frost-green,
+  .glass-frost-orange,
+  .glass-frost-red,
+  .glass-btn,
+  .glass-btn-primary,
+  .glass-btn-success,
+  .glass-btn-destructive {
+    transition: none;
+  }
+}
+
+/* Fallback for browsers without backdrop-filter support */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass,
+  .glass-card,
+  .glass-strong {
+    background: rgba(255, 255, 255, 0.92);
+  }
+  .dark .glass,
+  .dark .glass-card,
+  .dark .glass-strong {
+    background: rgba(30, 32, 38, 0.95);
+  }
+}
