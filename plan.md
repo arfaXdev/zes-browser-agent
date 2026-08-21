@@ -9,6 +9,7 @@ We will rebuild a Chrome extension that:
 · The local agent can process errors, relay to LLM APIs (Claude, Codex, Opencode), and send back automation commands (e.g., navigate, click, fill forms) to the extension.
 · Acts as a bridge between browser DevTools and AI agents.
 . fully rebuild with frost design card.check frostdesign.md 
+https://github.com/arfaXdev/zes-browser-agent/blob/main/frostdesign.md
 
 We will use page-assist as the base because it is MIT-licensed, already has a DevTools page, and demonstrates console interception.
 
