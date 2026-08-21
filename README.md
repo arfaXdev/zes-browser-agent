@@ -1,256 +1,414 @@
 <p align="center">
-    <h1 align="center">Page Assist</h1>
-</p>
-
-
-<p align="center">
-<a href="https://discord.gg/bu54382uBd" aria-label="Join dialoqbase #welcome"><img src="https://img.shields.io/badge/discord-join%20chat-blue.svg" alt="Join dialoqbase #welcome"></a>  <a href="https://twitter.com/page_assist" aria-label="Follow @page_assist on Twitter"><img src="https://img.shields.io/twitter/follow/page_assist?style=social" alt="Follow @page_assist on Twitter"></a> 
+    <h1 align="center">ZES Browser Agent</h1>
 </p>
 
 <p align="center">
-    <a href="https://docs.pageassist.xyz">
-        Documentation
-    </a>
-
+    Catch front-end errors in DevTools, diagnose them with an LLM, and let the agent drive the page back.
 </p>
 
+---
 
-Page Assist is an open-source browser extension that provides a sidebar and web UI for your local AI model. It allows you to interact with your model from any webpage.
+ZES Browser Agent is a Chromium extension that watches a page for runtime
+failures — console errors, uncaught exceptions, unhandled promise rejections
+and failed network requests — and streams them to an agent server running on
+your own machine. The server explains what broke, and can send automation
+commands (click, fill, navigate, read the DOM) back into the tab to reproduce
+or verify a fix.
 
-## Installation
+Everything runs over loopback. No page content leaves your machine unless you
+configure a hosted LLM provider yourself.
 
-Page Assist supports Chromium-based browsers like Chrome, Brave, and Edge, as well as Firefox.
+It is built on top of [Page Assist](https://github.com/n4ze3m/page-assist), so
+you also get its sidebar, Web UI and local-model chat. The agent is an
+additive module — none of that was removed.
 
-[![Chrome Web Store](https://pub-35424b4473484be483c0afa08c69e7da.r2.dev/UV4C4ybeBTsZt43U4xis.png)](https://chromewebstore.google.com/detail/page-assist/jfgfiigpkhlkbnfnbobbkinehhfdhndo)
-[![Firefox Add-on](https://pub-35424b4473484be483c0afa08c69e7da.r2.dev/get-the-addon.png)](https://addons.mozilla.org/firefox/addon/page-assist/)
-[![Edge Add-on](https://pub-35424b4473484be483c0afa08c69e7da.r2.dev/edge-addon.png)](https://microsoftedge.microsoft.com/addons/detail/page-assist-a-web-ui-fo/ogkogooadflifpmmidmhjedogicnhooa)
+## Contents
 
-Checkout the Demo (v1.0.0):
-
-<div align="center">
-
-[![Page Assist Demo](https://img.youtube.com/vi/8VTjlLGXA4s/0.jpg)](https://www.youtube.com/watch?v=8VTjlLGXA4s)
-
-</div>
-
-## Sponsors
-
-<table>
-  <tr>
-    <td align="center" width="200">
-      <a href="https://www.atlascloud.ai/?utm_source=github&utm_medium=link&utm_campaign=page-assist">
-        <img src="https://www.atlascloud.ai/logo.svg" alt="Atlas Cloud" height="60" />
-      </a>
-    </td>
-    <td>
-      <a href="https://www.atlascloud.ai/?utm_source=github&utm_medium=link&utm_campaign=page-assist"><b>Atlas Cloud</b></a> is a full-modal AI inference platform that gives developers a single AI API to access video generation, image generation, and LLM APIs. Instead of managing multiple vendor integrations, you connect once and get unified access to 300+ curated models across all modalities.
-      <br/><br/>
-      Check out <a href="https://www.atlascloud.ai/console/coding-plan?utm_source=github&utm_medium=link&utm_campaign=page-assist">Atlas Cloud's coding plan</a> for more budget-friendly API access.
-    </td>
-  </tr>
-</table>
-
-Interested in sponsoring Page Assist? Reach out at [me@n4ze3m.com](mailto:me@n4ze3m.com).
+- [Features](#features)
+- [Install](#install)
+- [Quick start](#quick-start)
+- [Using the DevTools panel](#using-the-devtools-panel)
+- [Configuration](#configuration)
+- [Automation commands](#automation-commands)
+- [HTTP control API](#http-control-api)
+- [How it works](#how-it-works)
+- [Security](#security)
+- [Development](#development)
+- [Troubleshooting](#troubleshooting)
+- [Browser support](#browser-support)
+- [Credits and license](#credits-and-license)
 
 ## Features
 
-- **Sidebar**: A sidebar that can be opened on any webpage. It allows you to interact with your model and see the results.
+**Error capture**
 
-- **Web UI**: A web UI that allows you to interact with your model like a ChatGPT Website.
+- `console.error` / `warn` / `log` / `info` / `debug`, with the stack the
+  browser actually saw.
+- Uncaught exceptions and unhandled promise rejections, including the real
+  `Error` object rather than a stringified copy.
+- Failed network requests (status ≥ 400, plus requests that never completed).
+- CSP violations and failed resource loads.
+- Severity is classified automatically — a `TypeError: cannot read properties
+  of undefined` is treated as critical, a `console.warn` is not.
+- Duplicate errors collapse into a single row with a count, so a render loop
+  firing 400 times doesn't bury everything else.
 
-- **Chat With Webpage**: You can chat with the webpage and ask questions about the content.
+**Diagnosis**
 
-want more features? Create an issue and let me know.
+- Pluggable providers: Anthropic (Claude), OpenAI / Codex, or a local Ollama.
+- A rule-based provider ships as a fallback, so the panel is still useful with
+  no API key and no network access. It recognises the common front-end
+  failures — null dereference, undefined function, chunk-load errors,
+  hydration mismatches, CSP blocks, stack overflows, and HTTP status classes.
+- Related events are passed as context, so the model sees the failure in the
+  sequence it actually occurred in.
 
-### Manual Installation
+**Automation**
 
-#### Pre-requisites
+- 21 commands, from `click` and `fill` to `getPageContent` and `listTabs`.
+- Mutating commands are approval-gated by default: they queue in the panel and
+  wait for you.
+- Multi-tab targeting — the panel is scoped to the tab its DevTools window is
+  attached to.
 
-- Bun - [Installation Guide](https://bun.sh/)
-- Ollama (Local AI Provider) - [Installation Guide](https://ollama.com)
-- Any OpenAI API Compatible Endpoint (like LM Studio, llamafile etc.)
+**Interface**
 
-1. Clone the repository
+- A DevTools panel built on the ZES Frost glassmorphic design system, with an
+  event list, detail view, AI responses, an approval queue and a command
+  console.
+- The same settings are available at **Settings → Browser Agent** in the Web UI.
+
+## Install
+
+This fork is not on any extension store — the store listings for Page Assist
+will give you the upstream extension **without** the agent. Build it yourself.
+
+### Prerequisites
+
+- [Node.js](https://nodejs.org) 18 or newer
+- [Bun](https://bun.sh) — optional, only for the combined `build` script
+- An LLM provider — optional. Pick one:
+  - An Anthropic or OpenAI API key
+  - [Ollama](https://ollama.com) running locally
+  - Nothing, and use the built-in rule-based provider
+
+### Build the extension
 
 ```bash
-git clone https://github.com/n4ze3m/page-assist.git
-cd page-assist
+git clone https://github.com/arfaXdev/zes-browser-agent.git
+cd zes-browser-agent
+
+npm install
+npm run build:chrome
 ```
 
-2. Install the dependencies
+The unpacked extension lands under `build/` — wxt writes one subfolder per
+target, so Chrome's is `build/chrome-mv3`.
 
-```bash
-bun install
-```
+> `npm run build` (no suffix) builds all three targets but shells out to `bun`.
+> Without Bun installed, use the per-target scripts: `build:chrome`,
+> `build:edge`, `build:firefox`.
 
-3. Build the extension (by default it will build for Chrome, Edge and Firefox)
+### Load it
 
-```bash
-bun run build
-```
+1. Open `chrome://extensions`.
+2. Turn on **Developer mode**.
+3. **Load unpacked** → select the folder under `build/` that contains
+   `manifest.json`.
 
-_Note: If you face any issues with Bun, use `npm` instead of `bun`._
+## Quick start
 
-4. Load the extension (chrome)
-
-- Open the Extension Management page by navigating to `chrome://extensions`.
-
-- Enable Developer Mode by clicking the toggle switch next to Developer mode.
-
-- Click the `Load unpacked` button and select the `build` directory.
-
-5. Load the extension (firefox)
-
-- Open the Add-ons page by navigating to `about:addons`.
-- Click the `Extensions` tab.
-- Click the `Manage Your Extensions` button.
-- Click the `Load Temporary Add-on` button and select the `manifest.json` file from the `build` directory.
-
-## Usage
-
-### Sidebar
-
-Once the extension is installed, you can open the sidebar via context menu or keyboard shortcut.
-
-Default Keyboard Shortcut: `Ctrl+Shift+Y`
-
-### Web UI
-
-You can open the Web UI by clicking on the extension icon which will open a new tab with the Web UI.
-
-Default Keyboard Shortcut: `Ctrl+Shift+L`
-
-Note: You can change the keyboard shortcuts from the extension settings on the Chrome Extension Management page.
-
-### ZES Browser Agent (DevTools)
-
-A self-contained DevTools module that captures runtime failures from the page —
-console errors, uncaught exceptions, unhandled rejections and failed network
-requests — and streams them to a local agent server over a loopback WebSocket.
-The server can diagnose them with an LLM (Claude, OpenAI, or a local Ollama)
-and send automation commands back to the browser.
+**1. Start the agent server.**
 
 ```bash
 cd agent-server
 npm install
-npm start          # ws://127.0.0.1:5051, prints an auth token
+npm start
 ```
 
-Paste the printed token into **Settings → Browser Agent**, enable the agent,
-then open the **ZES Agent** panel in DevTools. It is off until you enable it
-and grant consent, mutating commands are approval-gated, and secrets are
-redacted before anything leaves the browser. With no API key configured a
-rule-based provider still triages the common front-end failures locally.
+It binds `127.0.0.1:5051` and prints a token on startup:
 
-See [`agent-server/README.md`](./agent-server/README.md) for the full
-configuration reference and HTTP control API. Chromium only — the agent needs
-MV3 `chrome.scripting` and MAIN-world content scripts, so it is disabled on the
-Firefox build.
+```
+  ZES Agent Server
+  websocket  ws://127.0.0.1:5051
+  http api   http://127.0.0.1:5051/health
+  provider   heuristic · rules-v1  (no LLM configured)
+  token      4f9c2a1e8b7d6035...
+```
 
-## Keyboard Shortcuts
+A token is minted fresh on every start unless you set one. To keep it stable
+so you aren't re-pasting it, put `ZES_AGENT_TOKEN=...` in `agent-server/.env`
+(copy `.env.example` to start).
 
-Page Assist supports various keyboard shortcuts to enhance your productivity:
+**2. Point the extension at it.**
 
-### Extension Shortcuts
+Open the extension's Web UI → **Settings → Browser Agent**, paste the token,
+and toggle **Agent enabled**.
 
-| Action | Shortcut | Description |
-|--------|----------|-------------|
-| Open Sidebar | `Ctrl+Shift+Y` | Opens the sidebar on any webpage |
-| Open Web UI | `Ctrl+Shift+L` | Opens the Web UI in a new tab |
+**3. Open the panel.**
 
-**Note**: You can customize extension shortcuts from your browser's extension management page .
+Open DevTools on any page and switch to the **ZES Agent** tab. Grant consent
+when prompted — the agent captures nothing until you do.
 
-### Application Shortcuts
+**4. Reload the page.**
 
-| Action | Shortcut | Description |
-|--------|----------|-------------|
-| New Chat | `Ctrl+Shift+O` | Starts a new chat conversation |
-| Toggle Sidebar | `Ctrl+B` | Opens/closes the chat history sidebar |
-| Focus Textarea | `Shift+Esc` | Focuses the message input field |
-| Toggle Chat Mode | `Ctrl+E` | Toggles between normal chat and chat with current page |
+The capture hook installs at `document_start`, so errors thrown during initial
+load are only caught on a reload after the agent is enabled.
 
+## Using the DevTools panel
 
+The panel has three tabs.
+
+### Events
+
+Live list of everything captured for the inspected tab, newest first, with
+counters for critical / errors / network / relayed across the top. Click a row
+to expand the stack trace, source location, network details and the AI
+analysis.
+
+Also here: **Export** dumps the filtered events as JSON, and **Clear** empties
+the buffer.
+
+### Commands
+
+Run an automation command against the inspected tab, with the right parameter
+fields for whichever command you pick. This tab also holds the approval queue —
+when the server requests a mutating command it appears here with a badge, and
+nothing runs until you approve it.
+
+### Settings
+
+The same settings as the options page, so you can adjust capture scope without
+leaving DevTools. Changes sync live between the two.
+
+- **Connection** — agent URL, auth token, auto-connect.
+- **Capture** — minimum severity, whether to include `console.log`, whether to
+  capture network failures, duplicate collapsing, rate limit, buffer size.
+- **Scope** — allowed and blocked origin globs. Blocked always wins.
+- **Safety** — secret redaction, approval requirement.
+- **Consent** — the master enable and the consent grant.
+
+## Configuration
+
+### Extension defaults
+
+| Setting | Default | Notes |
+| --- | --- | --- |
+| Agent enabled | off | Nothing is captured until you turn this on |
+| Consent granted | off | Prompted once in the panel |
+| Agent URL | `ws://127.0.0.1:5051` | Loopback only |
+| Minimum severity | `warning` | `info` captures everything |
+| Capture console logs | off | `log` / `info` / `debug` are noisy |
+| Capture network | on | Status ≥ 400 and failed requests |
+| Collapse duplicates | on | 15-second dedupe window |
+| Rate limit | 120 events/min | `0` disables |
+| Buffer size | 500 | Events kept in memory |
+| Blocked origins | `chrome://*`, `chrome-extension://*`, `about:*` | |
+| Require approval | on | For mutating commands |
+| Redact secrets | on | Tokens and keys stripped before sending |
+
+`screenshot`, `closeTab` and `evaluate` are disabled by default and must be
+enabled explicitly.
+
+### Server environment
+
+Every value is optional. Copy `agent-server/.env.example` to `.env`.
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `ZES_HOST` | `127.0.0.1` | Bind address. Keep it loopback |
+| `ZES_PORT` | `5051` | HTTP + WebSocket port |
+| `ZES_AGENT_TOKEN` | random per start | Set to keep it stable |
+| `ZES_DISABLE_AUTH` | `0` | Dev escape hatch; no token at all |
+| `ZES_PROVIDER` | inferred | `none`, `anthropic`, `openai`, `codex`, `ollama` |
+| `ZES_MODEL` | per provider | `claude-sonnet-4-20250514`, `gpt-4o-mini`, `llama3.1` |
+| `ANTHROPIC_API_KEY` | — | Selects Anthropic when present |
+| `OPENAI_API_KEY` | — | Selects OpenAI when present |
+| `ZES_API_KEY` | — | Generic override, wins over both |
+| `ZES_BASE_URL` | — | OpenAI-compatible gateway or remote Ollama |
+| `ZES_AUTO_ANALYZE` | `0` | Analyse critical events on arrival. Costs money on hosted providers |
+| `ZES_ANALYSIS_RATE_LIMIT` | `10` | LLM calls per minute |
+| `ZES_MESSAGE_RATE_LIMIT` | `600` | Messages per minute per connection |
+| `ZES_BUFFER_SIZE` | `1000` | Events retained server-side |
+| `ZES_VERBOSE` | `0` | Log every message |
+
+The provider is inferred from whichever key is present, in the order
+`ZES_PROVIDER` → `ANTHROPIC_API_KEY` → `OPENAI_API_KEY` → `OLLAMA_HOST` →
+none. If the chosen provider isn't reachable, the server falls back to the
+rule-based one rather than refusing to start.
+
+CLI flags override the environment:
+
+```bash
+npm start -- --port 5099 --provider ollama --model llama3.1 --verbose
+npm start -- --no-auth            # local dev only
+npm start -- --help
+```
+
+## Automation commands
+
+| Group | Commands |
+| --- | --- |
+| Interaction | `click`, `fill`, `setValue`, `submit`, `highlight`, `scrollTo` |
+| Navigation | `navigate`, `reload`, `back`, `openTab`, `closeTab`, `activateTab`, `listTabs` |
+| Reading | `getPageContent`, `getDom`, `querySelectorAll`, `waitForSelector`, `screenshot` |
+| Misc | `evaluate`, `log`, `clearEvents` |
+
+Mutating commands — `click`, `fill`, `setValue`, `submit`, `navigate`,
+`reload`, `back`, `openTab`, `closeTab`, `evaluate` — go through the approval
+queue while **Require approval** is on. `evaluate` is treated as dangerous and
+is off by default.
+
+## HTTP control API
+
+Useful for scripting the agent from CI or a terminal. All routes except
+`/health` require `Authorization: Bearer <token>`.
+
+| Method | Route | Purpose |
+| --- | --- | --- |
+| `GET` | `/health` | Liveness. No auth |
+| `GET` | `/events` | Captured events. `?tabId=`, `?severity=`, `?limit=` |
+| `GET` | `/stats` | Counts, connected clients, active provider |
+| `GET` | `/clients` | Connected extension count |
+| `GET` | `/results` | Recent command results |
+| `DELETE` | `/events` | Clear the buffer |
+| `POST` | `/analyze` | Analyse one event. Body `{ "eventId": "evt_..." }` |
+| `POST` | `/command` | Dispatch a command. Body `{ "command", "params", "tabId", "timeoutMs" }` |
+
+```bash
+curl -H "Authorization: Bearer $ZES_AGENT_TOKEN" \
+     http://127.0.0.1:5051/events?severity=critical
+
+curl -X POST -H "Authorization: Bearer $ZES_AGENT_TOKEN" \
+     -H 'Content-Type: application/json' \
+     -d '{"command":"getPageContent"}' \
+     http://127.0.0.1:5051/command
+```
+
+## How it works
+
+Capture is split across three execution contexts, because no single one can
+see everything:
+
+- **MAIN world hook** (`zes-hook.content.ts`) runs at `document_start` so it
+  wraps `console.*` before application code caches a reference to it, and can
+  read the real `Error` objects behind exceptions and rejections. This world
+  has no `chrome.*` access.
+- **ISOLATED relay** (`zes-relay.content.ts`) receives those over
+  `window.postMessage`, applies redaction and origin gating, then forwards to
+  the background bridge. This is the only half that can talk to the extension.
+- **DevTools page** adds failed network requests, which only the DevTools
+  protocol exposes.
+
+The background bridge owns the WebSocket, the event store, the approval queue
+and command execution via `chrome.scripting.executeScript`. The socket
+reconnects with exponential backoff, heartbeats every 25 s, and queues events
+while the server is down so nothing is lost across a restart.
+
+```
+page (MAIN) ──postMessage──> relay (ISOLATED) ──┐
+                                                 ├──> background bridge ──WS──> agent server ──> LLM
+DevTools network ───────────────────────────────┘            │
+                                                              └──> DevTools panel
+```
+
+## Security
+
+- **Off by default.** Both an enable toggle and an explicit consent grant are
+  required before anything is captured.
+- **Loopback only.** The server refuses non-loopback connections on top of the
+  bind address.
+- **Token auth** on both WebSocket and HTTP, compared in constant time.
+- **Secrets redacted** from URLs, headers and message bodies before they leave
+  the browser.
+- **Origin gating** — `chrome://`, extension pages and `about:` are blocked by
+  default, and you can restrict to an allow list.
+- **Approval gate** on anything that mutates the page.
+- **Rate limits** per connection and globally, with a separate cap on LLM
+  calls so a render loop can't run up a bill.
+- **Nothing is written to disk** by the server. The buffer is in memory and
+  dies with the process.
+
+Do not set `ZES_HOST=0.0.0.0`. Captured console output and page content would
+become readable by anything on your network.
 
 ## Development
 
-You can run the extension in development mode to make changes and test them.
-
 ```bash
-bun dev
+npm install
+npm run dev              # Chrome, hot reload
+npm run dev:firefox
+npm run compile          # typecheck
 ```
 
-This will start a development server and watch for changes in the source files. You can load the extension in your browser and test the changes.
+```bash
+cd agent-server
+npm run dev              # tsx watch
+npm test                 # 85 tests
+npm run typecheck
+```
 
-## Browser Support
+The agent module lives in:
 
-| Browser     | Sidebar | Chat With Webpage | Web UI |
-| ----------- | ------- | ----------------- | ------ |
-| Chrome      | ✅      | ✅                | ✅     |
-| Brave       | ✅      | ✅                | ✅     |
-| Firefox     | ✅      | ✅                | ✅     |
-| Vivaldi     | ✅      | ✅                | ✅     |
-| Edge        | ✅      | ✅                | ✅     |
-| LibreWolf   | ✅      | ✅                | ✅     |
-| Zen Browser | ✅      | ✅                | ✅     |
-| Opera       | ❌      | ❌                | ✅     |
-| Arc         | ❌      | ❌                | ✅     |
+```
+src/libs/zes-agent/        core: types, severity, dedupe, redaction, socket, commands, bridge
+src/components/ZesAgent/   DevTools panel UI
+src/components/Frost/      glassmorphic design primitives
+src/entries/zes-*.ts       content scripts
+src/entries/devtools/      DevTools registration + network capture
+src/entries/zes-panel/     panel shell
+agent-server/              local server
+```
 
-## Local AI Provider
+## Troubleshooting
 
-- [Ollama](https://github.com/ollama/ollama)
+**No events appear.** Reload the page. The hook installs at `document_start`,
+so it can't retroactively see errors from a load that already happened. Also
+check the minimum severity — the default is `warning`, which hides
+`console.log`.
 
-- Chrome AI (Gemini Nano)
+**Panel says Offline.** Confirm the server is running and the token matches.
+Tokens rotate on every start unless you set `ZES_AGENT_TOKEN`.
 
-- OpenAI API Compatible endpoints (like LM Studio, llamafile etc.)
+**Analyses are generic.** No LLM provider is configured, so the rule-based
+fallback is answering. Set an API key or point `ZES_BASE_URL` at Ollama.
 
-## Roadmap
+**Build fails with a V8 heap error.** The extension build is memory-hungry and
+needs roughly 4 GB free. This affects the upstream project too, not just the
+agent. Build one target at a time and raise the limit:
 
-- [x] Firefox Support
-- [x] More Local AI Providers
-- [ ] More Customization Options
-- [ ] Better UI/UX
+```bash
+NODE_OPTIONS=--max-old-space-size=8192 npm run build:chrome
+```
 
-## Privacy
+**Firefox shows no agent.** Expected — see below.
 
-Page Assist does not collect any personal data. The only time the extension communicates with the server is when you are using the share feature, which can be disabled from the settings.
+## Browser support
 
-All the data is stored locally in the browser storage. You can view the source code and verify it yourself.
+| Browser | Sidebar | Chat with webpage | Web UI | Browser Agent |
+| --- | --- | --- | --- | --- |
+| Chrome | ✅ | ✅ | ✅ | ✅ |
+| Edge | ✅ | ✅ | ✅ | ✅ |
+| Brave | ✅ | ✅ | ✅ | ✅ |
+| Vivaldi | ✅ | ✅ | ✅ | ✅ |
+| Firefox | ✅ | ✅ | ✅ | ❌ |
+| LibreWolf | ✅ | ✅ | ✅ | ❌ |
+| Zen | ✅ | ✅ | ✅ | ❌ |
+| Opera | ❌ | ❌ | ✅ | ❌ |
+| Arc | ❌ | ❌ | ✅ | ❌ |
 
-You learn more about the privacy policy [here](PRIVACY.md).
+The Firefox build is Manifest V2, which supports neither MAIN-world content
+scripts nor `chrome.scripting` — the two things the agent is built on. Rather
+than ship something that silently fails, the agent detects this and disables
+itself, and the settings entry is hidden. Page Assist's own features are
+unaffected.
 
-## Contributing
+## Credits and license
 
-Contributions are welcome. If you have any feature requests, bug reports, or questions, feel free to create an issue.
+Built on [Page Assist](https://github.com/n4ze3m/page-assist) by
+[n4ze3m](https://github.com/n4ze3m) — the sidebar, Web UI and local-model chat
+are theirs. The Frost design system follows the
+[ZES Dashboard](https://github.com/ZESCODE/Zes-Dashboard) spec.
 
-## Support
-
-If you like the project and want to support it, you can buy me a coffee. It will help me to keep working on the project.
-
-<a href='https://ko-fi.com/M4M3EMCLL' target='_blank'><img height='36' style='border:0px;height:36px;' src='https://storage.ko-fi.com/cdn/kofi2.png?v=3' border='0' alt='Buy Me a Coffee at ko-fi.com' /></a>
-
-or you can sponsor me on GitHub.
-
-A huge thank you to everyone who has supported Page Assist through [Ko-fi](https://ko-fi.com/M4M3EMCLL) and [GitHub Sponsors](https://github.com/sponsors/n4ze3m) — your generosity keeps this project going. 💛
-
-## Blogs and Videos About Page Assist
-
-This are some of the blogs and videos about Page Assist. If you have written a blog or made a video about Page Assist, feel free to create a PR and add it here.
-
-- [OllamaをChromeAddonのPage Assistで簡単操作](https://note.com/lucas_san/n/nf00d01a02c3a) by [LucasChatGPT](https://twitter.com/LucasChatGPT)
-
-- [This Chrome Extension Surprised Me](https://www.youtube.com/watch?v=IvLTlDy9G8c) by [Matt Williams](https://www.youtube.com/@technovangelist)
-
-- [Ollama With 1 Click](https://www.youtube.com/watch?v=61uN5jtj2wo) by [Yaron Been From EcomXFactor](https://www.youtube.com/@ecomxfactor-YaronBeen)
-
-- [Page Assist 介绍合集](https://mp.weixin.qq.com/mp/appmsgalbum?__biz=Mzk2NDUxNDQ3Nw==&action=getalbum&album_id=3845692786608553984#wechat_redirect) by 百工智用公众号
-
-
-- [Eine KI auf dem eigenen Rechner laufen lassen, 10 Minuten Installation](https://www.johannesholstein.de/gsCMS/index.php?id=sonstige-video-tutorials) by [Johannes Holstein](https://www.johannesholstein.de)
-
-## License
-
-MIT
-
-## Last but not least
-
-Made in [Alappuzha](https://en.wikipedia.org/wiki/Alappuzha) with ❤️
+MIT. See [PRIVACY.md](PRIVACY.md) for the privacy policy inherited from
+upstream; the agent adds no telemetry of its own.
